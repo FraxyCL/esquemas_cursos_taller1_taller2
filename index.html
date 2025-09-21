@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menú Principal</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden; /* 🔹 quita scroll */
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      height: 100vh;
+      width: 100%;
+    }
+
+    .boton {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      font-weight: bold;
+      color: white;
+      text-decoration: none;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .boton:hover {
+      transform: scale(1.05);
+      opacity: 0.95;
+    }
+
+    /* Fondos distintos para cada sección */
+    .pagina1 { background: url('fondos/numeros.jpg') no-repeat center/cover; }
+    .pagina2 { background: url('fondos/algyfunc.jpg') no-repeat center/cover; }
+    .pagina3 { background: url('fondos/geometria.jpg') no-repeat center/cover; }
+    .pagina4 { background: url('fondos/probyest.jpg') no-repeat center/cover; }
+
+    /* Capa semitransparente para mejorar visibilidad del texto 
+    .boton::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 0;
+      pointer-events: none;
+    }*/
+
+    .boton span {
+      position: relative;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <a href="" class="boton pagina1"><span>En construcción</span></a>
+    <a href="" class="boton pagina2"><span>En construcción</span></a>
+    <a href="pages/esq_geometria.html" class="boton pagina3" target="_blank" rel="noopener noreferrer"><span></span></a>
+    <a href="pages/esq_probabilidad.html" class="boton pagina4" target="_blank" rel="noopener noreferrer"><span></span></a>
+  </div>
+</body>
+</html>

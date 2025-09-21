@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mapa de OAs - Probabilidad y Estadística (con relaciones)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+      font-family: Arial, sans-serif;
+      overflow: auto; /* scroll en ambas direcciones */
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: max-content; /* clave para scroll horizontal */
+      position: relative;
+    }
+
+    .fila {
+      display: flex;
+      align-items: center;
+    }
+
+    .curso {
+      background: #4a90e2;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      text-align: center;
+      transition: background 0.25s ease;
+      width: 160px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .curso:hover { background: #357abd; }
+
+    .oas-container {
+      display: none;
+      margin-left: 20px;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    .oas-container.show { display: flex; }
+
+    .oa {
+      background: #ffcc00;
+      padding: 8px 12px;
+      border-radius: 8px;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.18);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2; /* sobre SVG */
+    }
+    .oa:hover {
+      transform: translateY(-1px);
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.22);
+    }
+
+    /* Clases de resaltado por categoría */
+    .rel-dyr { background:#ff6666 !important; color:#fff; }
+    .rel-msd { background:#66cc66 !important; color:#fff; }
+    .rel-ayp { background:#8d3fa1 !important; color:#fff; }
+    .rel-itd { background:#3a4a85 !important; color:#fff; }
+
+    /* Panel lateral de categorías */
+    .panel-rel {
+      position: fixed;
+      right: 18px;
+      top: 7px;  /* posicion panel de relaciones */
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      z-index: 1200;
+    }
+    .panel-rel h4 { margin: 0 0 8px 0; font-size: 14px; color:#333; }
+    .panel-rel button {
+      display:block;
+      margin: 6px 0;
+      padding: 8px 10px;
+      width: 300px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-dyr { background: #ff6666; }
+    .btn-msd { background: #66cc66; color:#063; }
+    .btn-ayp { background: #8d3fa1; }
+    .btn-itd { background: #3a4a85; }
+
+    /* Panel de habilidades */
+    #panelHabilidades {
+      top: 258px; /* posicion del panel de habilidades */
+    }
+    #panelHabilidades button { width: 300px; margin:4px 0; }
+    
+    /* Panel secuencia (swap) (movimiento de OAs) */
+    #panelSecuencia { top: 535px; }
+    #panelSecuencia button { width: 300px; margin:4px 0; }
+
+    /* SVG conexiones */
+    #svg-rel { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.15);
+      display: none;
+      z-index: 999;
+    }
+    .backdrop.show { display: block; }
+
+    .popover {
+      position: absolute;
+      max-width: min(520px, 90vw);
+      background: #fff;
+      border: 1px solid #4a90e2;
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      z-index: 1300;
+      display: none;
+    }
+    .popover.show { display: block; }
+    .popover h3 {
+      margin: 0 0 8px 0;
+      font-size: 1.05rem;
+      color: #1f3b66;
+    }
+    .popover .close {
+      margin-top: 10px;
+      background: #4a90e2;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    footer {
+      background: #1f3b66;
+      color: #fff;
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mapa Interactivo de OAs — Probabilidad y Estadística🧮</h1>
+  <p style="margin-top:-8px;color:#333333">🔶Haz clic en un curso para ver sus OAs y luego haz clic en un “OA X” para ver el objetivo en profundidad.</p>
+  <p style="margin-top:-8px;color:#333333">🔷Usa los paneles de la derecha para ver las relaciones, habilidades y visualizar el cambio de OAs.</p>
+  <p style="margin-top:-8px;color:#333333">🔶Puede revisar los OAs de cada curso en: <a href="../pdf/pdfp&e/OAs, habilidades y actitudes Probabilidad y estadística.pdf" target="_blank">OAs, habilidades y actitudes</a></p>
+  <p style="margin-top:-8px;color:#333333">🔷Puede ver la categorización y las relaciones en: <a href="../pdf/pdfp&e/Categorías, relaciones, habilidades y actitudes asignadaspor OA.pdf" target="_blank">Categorias y relaciones</a></p>
+  <p style="margin-top:-8px;color:#333333">🔶Los cambios realizados y argumentación puedes encontrarla en: <a href="../pdf/pdfp&e/Cambios a la secuencia curricular.pdf" target="_blank">Cambios</a></p>
+  
+
+  <!-- SVG para dibujar conexiones -->
+  <svg id="svg-rel"></svg>
+
+  <div class="container" id="mainContainer">
+    <!-- 5° Básico -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-5b')">5° Básico</div>
+      <div class="oas-container" id="oas-5b" data-curso="5° Básico">
+        <div class="oa" data-uid="5° Básico|OA 23">5° OA 23</div>
+        <div class="oa" data-uid="5° Básico|OA 24">5° OA 24</div>
+        <div class="oa" data-uid="5° Básico|OA 25">5° OA 25</div>
+        <div class="oa" data-uid="5° Básico|OA 26">5° OA 26</div>
+        <div class="oa" data-uid="5° Básico|OA 27">5° OA 27</div>
+      </div>
+    </div>
+
+    <!-- 6° Básico -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-6b')">6° Básico</div>
+      <div class="oas-container" id="oas-6b" data-curso="6° Básico">
+        <div class="oa" data-uid="6° Básico|OA 22">6° OA 22</div>
+        <div class="oa" data-uid="6° Básico|OA 23">6° OA 23</div>
+        <div class="oa" data-uid="6° Básico|OA 24">6° OA 24</div>
+      </div>
+    </div>
+
+    <!-- 7° Básico -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-7b')">7° Básico</div>
+      <div class="oas-container" id="oas-7b" data-curso="7° Básico">
+        <div class="oa" data-uid="7° Básico|OA 15">7° OA 15</div>
+        <div class="oa" data-uid="7° Básico|OA 16">7° OA 16</div>
+        <div class="oa" data-uid="7° Básico|OA 17">7° OA 17</div>
+        <div class="oa" data-uid="7° Básico|OA 18">7° OA 18</div>
+        <div class="oa" data-uid="7° Básico|OA 19">7° OA 19</div>
+      </div>
+    </div>
+
+    <!-- 8° Básico -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-8b')">8° Básico</div>
+      <div class="oas-container" id="oas-8b" data-curso="8° Básico">
+        <div class="oa" data-uid="8° Básico|OA 15">8° OA 15</div>
+        <div class="oa" data-uid="8° Básico|OA 16">8° OA 16</div>
+        <div class="oa" data-uid="8° Básico|OA 17">8° OA 17</div>
+      </div>
+    </div>
+
+    <!-- I° Medio -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-1m')">I° Medio</div>
+      <div class="oas-container" id="oas-1m" data-curso="I° Medio">
+        <div class="oa" data-uid="I° Medio|OA 12">I° OA 12</div>
+        <div class="oa" data-uid="I° Medio|OA 13">I° OA 13</div>
+        <div class="oa" data-uid="I° Medio|OA 14">I° OA 14</div>
+        <div class="oa" data-uid="I° Medio|OA 15">I° OA 15</div>
+      </div>
+    </div>
+
+    <!-- II° Medio -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-2m')">II° Medio</div>
+      <div class="oas-container" id="oas-2m" data-curso="II° Medio">
+        <div class="oa" data-uid="II° Medio|OA 10">II° OA 10</div>
+        <div class="oa" data-uid="II° Medio|OA 11">II° OA 11</div>
+        <div class="oa" data-uid="II° Medio|OA 12">II° OA 12</div>
+      </div>
+    </div>
+
+    <!-- III° Medio FG -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-3mfg')">III° Medio FG</div>
+      <div class="oas-container" id="oas-3mfg" data-curso="III° Medio FG">
+        <div class="oa" data-uid="III° Medio FG|OAC02">III° OAC02</div>
+      </div>
+    </div>
+
+    <!-- IV° Medio FG -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-4mfg')">IV° Medio FG</div>
+      <div class="oas-container" id="oas-4mfg" data-curso="IV° Medio FG">
+        <div class="oa" data-uid="IV° Medio FG|OAC02">IV° OAC02</div>
+      </div>
+    </div>
+
+    <!-- III° y IV° Medio HC (Geometría 3D) -->
+    <div class="fila">
+      <div class="curso" onclick="toggleOAs('oas-4mhc')">Probabilidades y estadística descriptiva e inferencial</div>
+      <div class="oas-container" id="oas-4mhc" data-curso="P&E">
+        <div class="oa" data-uid="P&E|OAC01">P&E OAC01</div>
+        <div class="oa" data-uid="P&E|OAC02">P&E OAC02</div>
+        <div class="oa" data-uid="P&E|OAC03">P&E OAC03</div>
+        <div class="oa" data-uid="P&E|OAC04">P&E OAC04</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel lateral con categorías -->
+  <div class="panel-rel" id="panelRel">
+    <h4>Relaciones entre OAs</h4>
+    <button class="btn-dyr" onclick="toggleRelationship('dyr')">📊Datos y Representación</button>
+    <button class="btn-msd" onclick="toggleRelationship('msd')">📏Medidas de Síntesis y Dispersión</button>
+    <button class="btn-ayp" onclick="toggleRelationship('ayp')">🎲Azar y Probabilidad</button>
+    <button class="btn-itd" onclick="toggleRelationship('itd')">💭Inferencia y Toma de Decisiones</button>
+    <button style="background:#000000;" onclick="clearAllRelations()">🧹Limpiar relaciones</button>
+  </div>
+
+  <!-- Panel habilidades -->
+  <div class="panel-rel" id="panelHabilidades">
+    <h4>Habilidades entre OAs</h4>
+    <button style="background:#F73EBE;" onclick="highlightBySkill('argumentar')">🗣️Argumentar y Comunicar</button>
+    <button style="background:#716FC9;" onclick="highlightBySkill('representar')">🧱Representar</button>
+    <button style="background:#F03E73;" onclick="highlightBySkill('resolver')">🔎Resolver problemas</button>
+    <button style="background:#76CC5A;" onclick="highlightBySkill('modelar')">⚙️Modelar</button>
+    <button style="background:#B56D48;" onclick="highlightBySkill('digital')">🖥️Habilidades digitales</button>
+    <button style="background:#000000;" onclick="clearSkillHighlights()">🧹Limpiar habilidades</button>
+  </div>
+
+  <!-- Panel secuencia (intercambios) -->
+  <div class="panel-rel" id="panelSecuencia">
+    <h4>Secuencia (mover OAs)</h4>
+    <button style="background:#9C109E;" onclick="aplicarSecuencia()">🔄Cambio de OAs</button>
+  </div>
+
+  <!-- Backdrop y Popover (misma lógica tuya) -->
+  <div class="backdrop" id="backdrop"></div>
+  <div class="popover" id="popover" role="dialog" aria-modal="true">
+    <h3 id="popover-title">Detalle del OA</h3>
+    <div id="popover-content" style="line-height:1.4"></div>
+    <button class="close" onclick="closePopover()">Cerrar</button>
+  </div>
+
+  <footer style=" background: #1f3b66; color: #fff; padding: 12px 20px; text-align: center; font-size: 0.9rem; line-height: 1.4; margin-top: 30px;">
+    <p>&copy; 2025 - Michael Antonio Núñez Núñez 👨🏻‍🏫- Taller de herramientas didácticas 2 - PLEMC USACH</p>
+  </footer>
+
+  <script>
+    // === NUEVO: mapeo plano (flat) desde oasFullText usando UID "Curso|OA" ===
+    const oasFullText = {
+
+      "5° Básico": {
+        "OA 23": `Calcular el promedio de datos e interpretarlo en su contexto.
+        ⭐Actitud priorizada: Actitud C: Manifestar curiosidad e interés por el aprendizaje de las matemáticas`,
+        "OA 24": `Describir la posibilidad de ocurrencia de un evento en base a un experimento aleatorio, empleando los términos seguros; posible; poco posible; imposible.
+        ⭐Actitud priorizada: Actitud B: Abordar de manera flexible y creativa la búsqueda de soluciones a problemas`,
+        "OA 25": `Comparar probabilidades de distintos eventos sin calcularlas.
+        ⭐Actitud priorizada: Actitud F: Expresar y escuchar ideas de forma respetuosa`,
+        "OA 26": `Leer, interpretar y completar tablas, gráficos de barra simple y gráficos de línea y comunicar sus conclusiones.
+        ⭐Actitud priorizada: Actitud A: Manifestar un estilo de trabajo ordenado y metódico`,
+        "OA 27": `Utilizar diagramas de tallo y hojas para representar datos provenientes de muestras aleatorias.
+        ⭐Actitud priorizada: Actitud E: Demostrar una actitud de esfuerzo y perseverancia`
+      },
+
+      "6° Básico": {
+        "OA 22": `Comparar distribuciones de dos grupos, provenientes de muestras aleatorias, usando diagramas de puntos y de tallo y hojas.
+        ⭐Actitud priorizada: Actitud F: Expresar y escuchar ideas de forma respetuosa`,
+        "OA 23": `Conjeturar acerca de la tendencia de resultados obtenidos en repeticiones de un mismo experimento con dados, monedas u otros, de manera manual y/o usando software educativo
+        ⭐Actitud priorizada: Actitud C: Manifestar curiosidad e interés por el aprendizaje de las matemáticas`,
+        "OA 24": `Leer e interpretar gráficos de barra doble y circulares y comunicar sus conclusiones.
+        ⭐Actitud priorizada: Actitud A: Manifestar un estilo de trabajo ordenado y metódico`,
+      },
+
+      "7° Básico":{
+        "OA 15": `Estimar el porcentaje de algunas características de una población desconocida por medio del muestreo.
+        ⭐Actitud priorizada: Actitud B: Demostrar curiosidad e interés por resolver desafíos matemáticos`,
+        "OA 16": `Representar datos obtenidos en una muestra mediante tablas de frecuencias absolutas y relativas, utilizando gráficos apropiados, de manera manual y/o con software educativo.
+        ⭐Actitud priorizada: Actitud A: Abordar de manera flexible y creativa la búsqueda de soluciones`,
+        "OA 17": `Mostrar que comprenden las medidas de tendencia central y el rango: 
+- Determinando las medidas de tendencia central para realizar inferencias sobre la población.
+- Determinando la medida de tendencia central adecuada para responder un problema planteado.
+- Utilizándolos para comparar dos poblaciones.
+- Determinando el efecto de un dato que es muy diferente a los otros.
+        ⭐Actitud priorizada: Actitud C: Demostrar interés, esfuerzo y perseverancia`,
+        "OA 18": `Explicar las probabilidades de eventos obtenidos por medio de experimentos de manera manual y/o con software educativo:
+- Estimándolas de manera intuitiva.
+- Utilizando frecuencias relativas.
+- Relacionándolas con razones, fracciones o porcentaje.
+        ⭐Actitud priorizada: Actitud B: Demostrar curiosidad e interés por resolver desafíos matemáticos`,
+        "OA 19": `Comparar las frecuencias relativas de un evento obtenidas al repetir un experimento de forma manual y/o con software educativo, con la probabilidad obtenida de manera teórica, usando diagramas de árbol, tablas o gráficos.
+        ⭐Actitud priorizada: Actitud E: Mostrar actitud crítica al evaluar evidencias e informaciones matemáticas`
+      },
+      
+      "8° Básico":{
+        "OA 15": `Mostrar que comprenden las medidas de posición, percentiles y cuartiles:
+- Identificando la población que está sobre o bajo el percentil.
+- Representándolas con diagramas, incluyendo el diagrama de cajón, de manera manual y/o con software educativo.
+- Utilizándolas para comparar poblaciones.
+        ⭐Actitud priorizada: Actitud C: Demostrar interés, esfuerzo y perseverancia`,
+        "OA 16": `Evaluar la forma en que los datos están presentados:
+- Comparando la información de los mismos datos representada en distintos tipos de gráficos para determinar fortalezas y debilidades de cada uno.
+- Representándolas con diagramas, incluyendo el diagrama de cajón, de manera manual y/o con software educativo.
+- Detectando manipulaciones de gráficos para representar datos.
+        ⭐Actitud priorizada: Actitud E: Mostrar una actitud crítica al evaluar evidencias e informaciones matemáticas`,
+        "OA 17": `Explicar el principio combinatorio multiplicativo:
+- A partir de situaciones concretas.
+- Representándolo con tablas y árboles regulares, de manera manual y/o con software educativo.
+- Utilizándolo para calcular la probabilidad de un evento compuesto.
+        ⭐Actitud priorizada: Actitud B: Abordar creativamente la búsqueda de soluciones a problemas`,
+      },
+
+      "I° Medio":{
+        "OA 12": `Registrar distribuciones de dos características distintas, de una misma población, en una tabla de doble entrada y en una nube de puntos.
+        ⭐Actitud priorizada: Actitud D: Trabajar en equipo en forma responsable y proactiva`,
+        "OA 13": `Comparar poblaciones mediante la confección de gráficos "xy" para dos atributos de muestras, de manera concreta y pictórica:
+- Utilizando nubes de puntos en dos colores.
+- Separando la nube por medio de una recta trazada de manera intuitiva.
+        ⭐Actitud priorizada: Actitud E: Mostrar una actitud crítica al evaluar evidencias`,
+        "OA 14": `Desarrollar las reglas de las probabilidades, la regla aditiva, la regla multiplicativa y la combinación de ambas, de manera concreta, pictórica y simbólica, de manera manual y/o con software educativo, en el contexto de la resolución de problemas.
+        ⭐Actitud priorizada: o	Actitud C: Demostrar esfuerzo, perseverancia y rigor`,
+        "OA 15": `Mostrar que comprenden el concepto de azar:
+- Experimentando con la tabla de Galton y con paseos aleatorios sencillos de manera manual y/o con software educativo.
+- Realizando análisis estadísticos, empezando por frecuencias relativas.
+- Utilizando probabilidades para describir el comportamiento azaroso.
+- Resolviendo problemas de la vida diaria y de otras asignaturas
+        ⭐Actitud priorizada: Actitud B: Demostrar curiosidad e interés por resolver desafíos`,
+      },
+
+      "II° Medio":{
+        "OA 10": `-	OA 10: Mostrar que comprenden las variables aleatorias finitas:
+- Definiendo la variable.
+- Determinando los posibles valores de la incógnita.
+- Calculando su probabilidad.
+- Graficando sus distribuciones.
+        ⭐Actitud priorizada: Actitud C: Demostrar interés, esfuerzo y perseverancia `,
+        "OA 11": `Utilizar permutaciones y la combinatoria sencilla para calcular probabilidades de eventos y resolver problemas.
+        ⭐Actitud priorizada: Actitud B: Abordar creativamente la búsqueda de soluciones`,
+        "OA 12": `-	OA 12: Mostrar que comprenden el rol de la probabilidad en la sociedad:
+- Revisando informaciones de los medios de comunicación.
+- Identificando suposiciones basadas en probabilidades.
+- Explicando cómo una probabilidad puede sustentar suposiciones opuestas.
+- Explicando decisiones basadas en situaciones subjetivas o en probabilidades.
+        ⭐Actitud priorizada: Actitud E: Mostrar una actitud crítica al evaluar evidencias`
+      },
+
+      "III° Medio FG":{
+        "OAC02":`-	OAC 02: Tomar decisiones en situaciones de incerteza que involucren el análisis de datos estadísticos con medidas de dispersión y probabilidades condicionales.
+        ⭐Actitud priorizada: Actitud E: Mostrar una actitud crítica al evaluar evidencias`
+      },
+
+      "IV° Medio FG":{
+        "OAC02": `-	OAC 02: Fundamentar decisiones en situaciones de incerteza, a partir del análisis crítico de datos estadísticos y con base en los modelos binomial y normal.
+        ⭐Actitud priorizada: Actitud C: Demostrar rigor y perseverancia en la resolución de problemas`
+      },
+
+      "P&E":{
+        "OAC01": `-	OAC 01: Argumentar y comunicar decisiones a partir del análisis crítico de información presente en histogramas, polígonos de frecuencia, frecuencia acumulada, diagramas de cajón y nube de puntos, incluyendo el uso de herramientas digitales.
+        ⭐Actitud priorizada: Actitud E: Mostrar actitud crítica al evaluar evidencias`,
+        "OAC02": `Resolver problemas que involucren los conceptos de media muestral, desviación estándar, varianza, coeficiente de variación y correlación muestral entre dos variables, tanto de forma manuscrita como haciendo uso de herramientas tecnológicas digitales.
+        ⭐Actitud priorizada: Actitud C: Demostrar interés, esfuerzo y perseverancia`,
+        "OAC03": `Modelar fenómenos o situaciones cotidianas del ámbito científico y del ámbito social que requieran el cálculo de probabilidades y la aplicación de las distribuciones binomial y normal.
+        ⭐Actitud priorizada: Actitud B: Abordar creativamente la búsqueda de soluciones`,
+        "OAC04": `Argumentar inferencias acerca de parámetros (media y varianza) o características de una población, a partir de datos de una muestra aleatoria, bajo el supuesto de normalidad y aplicando procedimientos con base en intervalos de confianza o pruebas de hipótesis.
+        ⭐Actitud priorizada: Actitud E: Mostrar actitud crítica al evaluar evidencias`
+      }
+    };
+
+    // Creamos un mapeo plano por UID: "Curso|OA" -> texto
+    const oasByUID = {};
+    Object.keys(oasFullText).forEach(course => {
+      Object.keys(oasFullText[course]).forEach(oa => {
+        const uid = `${course}|${oa}`;
+        oasByUID[uid] = oasFullText[course][oa];
+      });
+    });
+
+    const backdrop = document.getElementById('backdrop');
+    const popover  = document.getElementById('popover');
+    const popTitle = document.getElementById('popover-title');
+    const popBody  = document.getElementById('popover-content');
+
+    // Mostrar el popover usando dataset.uid (identidad estable)
+    function showPopoverForOA(oaEl) {
+      const uid = oaEl.dataset.uid || '';
+      const [courseName, oaName] = uid.split('|');
+      popTitle.textContent = (oaName ? `${oaName} — ${courseName}` : oaEl.textContent.trim());
+      const fullText = oasByUID[uid] || `Aquí irá el texto completo de ${oaEl.textContent.trim()} de ${courseName || ''}.`;
+      popBody.innerHTML = fullText.replace(/\n/g,'<br>');
+      const r = oaEl.getBoundingClientRect();
+      const left = r.right + window.scrollX + 12;
+      const top  = r.top   + window.scrollY - 6;
+      popover.style.left = left + 'px';
+      popover.style.top  = top  + 'px';
+      backdrop.classList.add('show');
+      popover.classList.add('show');
+    }
+
+    function closePopover() {
+      backdrop.classList.remove('show');
+      popover.classList.remove('show');
+    }
+
+    backdrop.addEventListener('click', closePopover);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopover(); });
+
+    // Delegación de eventos para todas las casillas OA (mantener lógica original)
+    document.addEventListener('click', (e) => {
+      const oa = e.target.closest('.oa');
+      if (oa) {
+        showPopoverForOA(oa);
+      }
+    });
+
+    // === NUEVO: relaciones entre OAs (categorías y pares) ===
+    const relationships = {
+      dyr: [
+        {from:{course:"5° Básico",oa:"OA 26"}, to:{course:"6° Básico",oa:"OA 24"}},
+        {from:{course:"6° Básico",oa:"OA 24"}, to:{course:"7° Básico",oa:"OA 16"}},
+        {from:{course:"7° Básico",oa:"OA 16"}, to:{course:"8° Básico",oa:"OA 16"}},
+        {from:{course:"8° Básico",oa:"OA 16"}, to:{course:"IV° Medio FG",oa:"OAC02"}},
+        {from:{course:"IV° Medio FG",oa:"OAC02"}, to:{course:"P&E",oa:"OAC01"}},
+        {from:{course:"P&E",oa:"OAC01"}, to:{course:"P&E",oa:"OAC04"}},
+
+        {from:{course:"5° Básico",oa:"OA 26"}, to:{course:"7° Básico",oa:"OA 19"}},
+        {from:{course:"5° Básico",oa:"OA 26"}, to:{course:"5° Básico",oa:"OA 27"}},
+        {from:{course:"5° Básico",oa:"OA 26"}, to:{course:"6° Básico",oa:"OA 24"}},
+        {from:{course:"6° Básico",oa:"OA 22"}, to:{course:"I° Medio",oa:"OA 13"}},
+        {from:{course:"I° Medio",oa:"OA 13"}, to:{course:"I° Medio",oa:"OA 12"}},
+
+      ],
+      msd: [
+        {from:{course:"5° Básico",oa:"OA 23"}, to:{course:"7° Básico",oa:"OA 17"}},
+        {from:{course:"7° Básico",oa:"OA 17"}, to:{course:"8° Básico",oa:"OA 15"}},
+        {from:{course:"8° Básico",oa:"OA 15"}, to:{course:"III° Medio FG",oa:"OAC02"}},
+        {from:{course:"III° Medio FG",oa:"OAC02"}, to:{course:"P&E",oa:"OAC02"}},
+      ],
+      ayp: [
+        {from:{course:"5° Básico",oa:"OA 24"}, to:{course:"5° Básico",oa:"OA 25"}},
+        {from:{course:"5° Básico",oa:"OA 25"}, to:{course:"6° Básico",oa:"OA 23"}},
+        {from:{course:"6° Básico",oa:"OA 23"}, to:{course:"7° Básico",oa:"OA 18"}},
+        {from:{course:"7° Básico",oa:"OA 18"}, to:{course:"7° Básico",oa:"OA 19"}},
+        {from:{course:"7° Básico",oa:"OA 19"}, to:{course:"8° Básico",oa:"OA 17"}},
+        {from:{course:"8° Básico",oa:"OA 17"}, to:{course:"I° Medio",oa:"OA 15"}},
+        {from:{course:"I° Medio",oa:"OA 15"}, to:{course:"I° Medio",oa:"OA 14"}},
+        {from:{course:"I° Medio",oa:"OA 14"}, to:{course:"II° Medio",oa:"OA 10"}},
+        {from:{course:"II° Medio",oa:"OA 10"}, to:{course:"II° Medio",oa:"OA 11"}},
+        {from:{course:"II° Medio",oa:"OA 11"}, to:{course:"II° Medio",oa:"OA 12"}},
+        {from:{course:"II° Medio",oa:"OA 12"}, to:{course:"IV° Medio FG",oa:"OAC02"}},
+        {from:{course:"II° Medio",oa:"OA 12"}, to:{course:"P&E",oa:"OAC03"}},
+        {from:{course:"IV° Medio FG",oa:"OAC02"}, to:{course:"P&E",oa:"OAC03"}},
+        
+      ],
+      itd: [
+        {from:{course:"6° Básico",oa:"OA 23"}, to:{course:"7° Básico",oa:"OA 15"}},
+        {from:{course:"7° Básico",oa:"OA 15"}, to:{course:"I° Medio",oa:"OA 13"}},
+        {from:{course:"I° Medio",oa:"OA 13"}, to:{course:"III° Medio FG",oa:"OAC02"}},
+        {from:{course:"III° Medio FG",oa:"OAC02"}, to:{course:"IV° Medio FG",oa:"OAC02"}},
+        {from:{course:"III° Medio FG",oa:"OAC02"}, to:{course:"P&E",oa:"OAC01"}},
+        {from:{course:"IV° Medio FG",oa:"OAC02"}, to:{course:"P&E",oa:"OAC01"}},
+        {from:{course:"P&E",oa:"OAC01"}, to:{course:"P&E",oa:"OAC04"}},
+      ]
+    };
+
+    // Estado
+    let activeCategory = null;
+
+    // Obtener elemento OA por UID (no importa en qué contenedor esté)
+    function findOAElement(courseName, oaLabel) {
+      const uid = `${courseName}|${oaLabel}`;
+      const all = Array.from(document.querySelectorAll('.oa'));
+      return all.find(it => it.dataset.uid === uid) || null;
+    }
+
+    // Asegura que los cursos que contienen las OAs de una lista estén abiertos
+    function ensureContainersOpenForPairs(pairs) {
+      pairs.forEach(pair => {
+        const openContainer = (pair.from && pair.from.course) ? pair.from.course : null;
+        const openContainer2 = (pair.to && pair.to.course) ? pair.to.course : null;
+        [openContainer, openContainer2].forEach(courseName => {
+          if (!courseName) return;
+          const cont = document.querySelector(`.oas-container[data-curso="${courseName}"]`);
+          if (cont && !cont.classList.contains('show')) cont.classList.add('show');
+        });
+      });
+    }
+
+    // Limpia highlights y líneas SVG
+    function clearAllRelations() {
+      activeCategory = null;
+      // quitar clases
+      document.querySelectorAll('.oa').forEach(el => {
+        el.classList.remove('rel-dyr','rel-msd','rel-ayp','rel-itd');
+      });
+      // limpiar SVG
+      const svg = document.getElementById('svg-rel');
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+    }
+
+    // Dibuja las relaciones activas
+    function drawActiveRelationships() {
+      if (!activeCategory) return;
+      const pairs = relationships[activeCategory];
+      const svg = document.getElementById('svg-rel');
+
+      // ajustar svg a tamaño del documento
+      const docW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+      const docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      svg.setAttribute('width', docW);
+      svg.setAttribute('height', docH);
+      svg.style.width = docW + 'px';
+      svg.style.height = docH + 'px';
+
+      // limpiar
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      // defs para marcadores con color según categoría
+      const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+      const marker = document.createElementNS('http://www.w3.org/2000/svg','marker');
+      marker.setAttribute('id','arrow-'+activeCategory);
+      marker.setAttribute('markerWidth','10');
+      marker.setAttribute('markerHeight','10');
+      marker.setAttribute('refX','8');
+      marker.setAttribute('refY','3');
+      marker.setAttribute('orient','auto');
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d','M0,0 L0,6 L9,3 z');
+      
+      const color = activeCategory==='dyr' ? '#ff6666' : (activeCategory==='msd' ? '#66cc66' : (activeCategory==='ayp' ? '#8d3fa1' : '#3a4a85'));
+      
+      path.setAttribute('fill', color);
+      marker.appendChild(path);
+      defs.appendChild(marker);
+      svg.appendChild(defs);
+
+      // aseguramos abrir contenedores de OAs involucrados
+      ensureContainersOpenForPairs(pairs);
+
+      // dibujar cada par
+      pairs.forEach(pair => {
+        const el1 = findOAElement(pair.from.course, pair.from.oa);
+        const el2 = findOAElement(pair.to.course, pair.to.oa);
+        if (!el1 || !el2) return;
+
+        // resaltar según categoría
+        if (activeCategory === 'dyr') {
+          el1.classList.add('rel-dyr'); el2.classList.add('rel-dyr');
+        } else if (activeCategory === 'msd') {
+          el1.classList.add('rel-msd'); el2.classList.add('rel-msd');
+        } else if (activeCategory === 'ayp') {
+          el1.classList.add('rel-ayp'); el2.classList.add('rel-ayp');
+        } else if (activeCategory === 'itd') {
+          el1.classList.add('rel-itd'); el2.classList.add('rel-itd');
+        }
+
+        // coordenadas absolutas (document)
+        const r1 = el1.getBoundingClientRect();
+        const r2 = el2.getBoundingClientRect();
+        const x1 = r1.left + r1.width/2 + window.scrollX;
+        const y1 = r1.top + r1.height/2 + window.scrollY;
+        const x2 = r2.left + r2.width/2 + window.scrollX;
+        const y2 = r2.top + r2.height/2 + window.scrollY;
+
+        // crear línea
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+        line.setAttribute('stroke', color);
+        line.setAttribute('stroke-width','2');
+        line.setAttribute('marker-end','url(#arrow-'+activeCategory+')');
+        svg.appendChild(line);
+      });
+    }
+
+    // Alterna categoría
+    function toggleRelationship(cat) {
+      if (activeCategory === cat) {
+        clearAllRelations();
+        return;
+      }
+      clearAllRelations();
+      activeCategory = cat;
+      drawActiveRelationships();
+    }
+
+    // Re-draw cuando se scrollea o cambia tamaño
+    window.addEventListener('scroll', () => { if (activeCategory) drawActiveRelationships(); });
+    window.addEventListener('resize', () => { if (activeCategory) drawActiveRelationships(); });
+
+    // Inicial: asegurarse svg vacío
+    clearAllRelations();
+
+    /* ------------------ HABILIDADES (por UID) ------------------ */
+    // Ejemplo: coloca UIDs en los corchetes. Usa formato "Curso|OA XX"
+    // Resaltar por habilidades
+  const skillsMap = {
+    argumentar: [
+    "5° Básico|OA 24","5° Básico|OA 25","5° Básico|OA 26",
+    "6° Básico|OA 22","6° Básico|OA 23",
+    "7° Básico|OA 15","7° Básico|OA 17","7° Básico|OA 18",
+    "8° Básico|OA 16",
+    "I° Medio|OA 14","I° Medio|OA 15",
+    "II° Medio|OA 11","II° Medio|OA 12",
+    "III° Medio FG|OAC02",
+    "IV° Medio FG|OAC02",
+    "P&E|OAC01","P&E|OAC04",
+  ],
+    representar: [
+      "5° Básico|OA 23","5° Básico|OA 26","5° Básico|OA 27",
+      "6° Básico|OA 22","6° Básico|OA 24",
+      "7° Básico|OA 16","7° Básico|OA 17","7° Básico|OA 19",
+      "8° Básico|OA 15","8° Básico|OA 16","8° Básico|OA 17",
+      "I° Medio|OA 12","I° Medio|OA 13",
+      "II° Medio|OA 10","II° Medio|OA 8","II° Medio|OA 9",
+      "III° Medio FG|OAC02",
+      "IV° Medio FG|OAC02",
+      "P&E|OAC01","P&E|OAC02","P&E|OAC03","P&E|OAC04"
+    ],
+    resolver: [
+      "5° Básico|OA 23","5° Básico|OA 24","5° Básico|OA 25",
+      "6° Básico|OA 23",
+      "7° Básico|OA 15","7° Básico|OA 17","7° Básico|OA 18","7° Básico|OA 19",
+      "8° Básico|OA 15","8° Básico|OA 17",
+      "I° Medio|OA 13","I° Medio|OA 14","I° Medio|OA 15",
+      "II° Medio|OA 10","II° Medio|OA 11","II° Medio|OA 12",
+      "III° Medio FG|OAC02",
+      "IV° Medio FG|OAC02",
+      "P&E|OAC02","P&E|OAC03","P&E|OAC04",
+    ],
+    modelar: [
+      "5° Básico|OA 23","5° Básico|OA 24",,"5° Básico|OA 27",
+      "6° Básico|OA 23",
+      "7° Básico|OA 15","7° Básico|OA 16","7° Básico|OA 17","7° Básico|OA 18","7° Básico|OA 19",
+      "8° Básico|OA 15","8° Básico|OA 17",
+      "I° Medio|OA 12","I° Medio|OA 14","I° Medio|OA 15",
+      "II° Medio|OA 10","II° Medio|OA 12",
+      "III° Medio FG|OAC02",
+      "IV° Medio FG|OAC02",
+      "P&E|OAC01","P&E|OAC02","P&E|OAC03","P&E|OAC04",
+    ],
+    digital: [
+      "5° Básico|OA 26","5° Básico|OA 27",
+      "6° Básico|OA 22","6° Básico|OA 23","6° Básico|OA 24",
+      "7° Básico|OA 16","7° Básico|OA 18","7° Básico|OA 19",
+      "8° Básico|OA 15","8° Básico|OA 16","8° Básico|OA 17",
+      "I° Medio|OA 12","I° Medio|OA 13","I° Medio|OA 14","I° Medio|OA 15",
+      "II° Medio|OA 10",
+      "III° Medio FG|OAC02",
+      "IV° Medio FG|OAC02",
+      "P&E|OAC01","P&E|OAC02","P&E|OAC03","P&E|OAC04"
+    ]
+  };
+
+    function skillColor(skill) {
+      switch(skill) {
+        case 'argumentar': return '#F73EBE';
+        case 'representar': return '#716FC9';
+        case 'resolver': return '#F03E73';
+        case 'modelar': return '#76CC5A';
+        case 'digital': return '#B56D48';
+        default: return '#000';
+      }
+    }
+    function skillBgColor(skill) {
+      switch(skill) {
+        case 'argumentar': return '#ffd6f0';
+        case 'representar': return '#e8e6ff';
+        case 'resolver': return '#ffd6dc';
+        case 'modelar': return '#e9f9e2';
+        case 'digital': return '#f0e0cf';
+        default: return '';
+      }
+    }
+
+    let activeSkill = null;
+    function highlightBySkill(skill) {
+      clearSkillHighlights();
+      activeSkill = skill;
+      const allOAs = document.querySelectorAll('.oa');
+      allOAs.forEach(el => {
+        const uid = el.dataset.uid;
+        if (skillsMap[skill] && skillsMap[skill].includes(uid)) {
+          el.style.outline = `3px solid ${skillColor(skill)}`;
+          el.style.backgroundColor = skillBgColor(skill);
+        }
+      });
+    }
+    function clearSkillHighlights() {
+      activeSkill = null;
+      const allOAs = document.querySelectorAll('.oa');
+      allOAs.forEach(el => {
+        el.style.outline = '';
+        el.style.backgroundColor = '';
+      });
+    }
+
+    /* ------------------ INTERCAMBIO ANIMADO (FLIP) ------------------ */
+
+    // Abre visiblemente los contenedores de los cursos involucrados en el swap
+    function ensureContainersOpenForOAs(a, b) {
+      [a.course, b.course].forEach(courseName => {
+        const cont = document.querySelector(`.oas-container[data-curso="${courseName}"]`);
+        if (cont && !cont.classList.contains('show')) cont.classList.add('show');
+      });
+    }
+
+    // Rect global del elemento (incluye scroll)
+    function getGlobalRect(el) {
+      const r = el.getBoundingClientRect();
+      return { left: r.left + window.scrollX, top: r.top + window.scrollY, width: r.width, height: r.height };
+    }
+    function measureRects(els) {
+      const map = new Map();
+      els.forEach(el => map.set(el, getGlobalRect(el)));
+      return map;
+    }
+    function playFLIP(beforeMap, els, duration = 550) {
+      els.forEach(el => {
+        const b = beforeMap.get(el);
+        if (!b) return;
+        const a = getGlobalRect(el);
+        const dx = b.left - a.left;
+        const dy = b.top  - a.top;
+        if (Math.abs(dx) > 0 || Math.abs(dy) > 0) {
+          el.style.transition = 'none';
+          el.style.transform  = `translate(${dx}px, ${dy}px)`;
+          void el.offsetWidth; // reflow
+          el.style.transition = `transform ${duration}ms ease`;
+          el.style.transform  = '';
+          setTimeout(() => { el.style.transition = ''; }, duration + 60);
+        }
+      });
+    }
+
+    // Intercambia dos nodos del DOM
+    function swapDom(elA, elB) {
+      const parentA = elA.parentNode;
+      const parentB = elB.parentNode;
+      const nextA = elA.nextSibling;
+      const nextB = elB.nextSibling;
+      const phA = document.createTextNode('');
+      const phB = document.createTextNode('');
+      parentA.insertBefore(phA, nextA);
+      parentB.insertBefore(phB, nextB);
+      parentA.replaceChild(elB, phA);
+      parentB.replaceChild(elA, phB);
+    }
+
+    // Intercambia A <-> B con animación y redibuja relaciones si estaban activas
+    async function swapOAsAnimated(a, b) {
+      const elA = findOAElement(a.course, a.oa);
+      const elB = findOAElement(b.course, b.oa);
+      if (!elA || !elB) {
+        console.warn('No se encontró alguno de los OAs a intercambiar:', a, b);
+        return;
+      }
+
+      ensureContainersOpenForOAs(a, b);
+
+      // todos los OAs en los dos contenedores (impactados)
+      const impacted = new Set();
+      [elA.parentNode, elB.parentNode].forEach(cont => {
+        if (!cont) return;
+        cont.querySelectorAll('.oa').forEach(oa => impacted.add(oa));
+      });
+      const impactedArr = Array.from(impacted);
+
+      // 1) medir antes
+      const before = measureRects(impactedArr);
+      // 2) cambiar DOM
+      swapDom(elA, elB);
+      // 3) animar hasta su nueva posición
+      playFLIP(before, impactedArr, 550);
+
+      // redibujar relaciones si corresponde
+      if (activeCategory) {
+        setTimeout(drawActiveRelationships, 600);
+      }
+      // si hay skill activo, mantener/rehacer resaltado
+      if (activeSkill) {
+        setTimeout(() => highlightBySkill(activeSkill), 620);
+      }
+      await new Promise(r => setTimeout(r, 700));
+    }
+
+    // Intercambios demo (edítalos a tu gusto)
+    const intercambiosDemo = [
+     // { a: { course: "6° Básico", oa: "OA 14" }, b: { course: "5° Básico", oa: "OA 17" } },
+     // { a: { course: "8° Básico", oa: "OA 13" }, b: { course: "I° Medio", oa: "OA 6" } }
+      // añade aquí los pares que quieras intercambiar
+    ];
+    // Mover OAs individualmente 
+
+   /* const moveList = [
+      { from: "5° Básico|OA 18", toCourse: "7° Básico" },
+      { from: "6° Básico|OA 14", toCourse: "8° Básico" },
+      { from: "I° Medio|OA 9", toCourse: "II° Medio" }
+    ];
+    */
+    async function aplicarIntercambios() {
+      for (const par of intercambiosDemo) {
+        await swapOAsAnimated(par.a, par.b);
+      }
+    }
+
+  /* === NUEVO: mover OAs (sin intercambio) === */
+
+  // Lista de movimientos a ejecutar con el botón "Mover OAs"
+  // Puedes editarla libremente. Ejemplo pedido: mover "6° Básico|OA 14" a "I° Medio".
+
+  const movimientosDemo = [
+    { oa: { course: "8° Básico", oa: "OA 17" }, destino: "7° Básico" },
+    // agrega más movimientos: { oa:{course:"X",oa:"OA n"}, destino:"Y" },
+  ];
+
+  // Asegura que un contenedor de curso esté visible
+  function ensureContainerOpenByCourse(courseName) {
+    const cont = document.querySelector(`.oas-container[data-curso="${courseName}"]`);
+    if (cont && !cont.classList.contains('show')) cont.classList.add('show');
+    return cont;
+  }
+
+  // Mueve un OA desde su curso original a otro curso (al final) con animación FLIP
+  async function moverOAAnimated(origen, destinoCurso) {
+    // 1) localizar OA por su identidad estable (dataset.uid = "Curso|OA")
+    const elOA = findOAElement(origen.course, origen.oa);
+    if (!elOA) {
+      console.warn('No se encontró OA a mover:', origen);
+      return;
+    }
+
+    // 2) contenedores
+    const contOrigen  = elOA.parentNode;
+    const contDestino = ensureContainerOpenByCourse(destinoCurso);
+    if (!contDestino) {
+      console.warn('No se encontró curso destino:', destinoCurso);
+      return;
+    }
+    // asegurar abiertos ambos para medir correctamente
+    if (contOrigen && !contOrigen.classList.contains('show')) contOrigen.classList.add('show');
+
+    // 3) elementos impactados (todas las casillas en origen y destino + el propio OA)
+    const impacted = new Set();
+    contOrigen.querySelectorAll('.oa').forEach(oa => impacted.add(oa));
+    contDestino.querySelectorAll('.oa').forEach(oa => impacted.add(oa));
+    impacted.add(elOA);
+    const impactedArr = Array.from(impacted);
+
+    // 4) medir antes
+    const before = measureRects(impactedArr);
+
+    // 5) mover OA al final del destino
+    contDestino.appendChild(elOA);
+
+    // 6) animación FLIP usando tus utilidades existentes
+    playFLIP(before, impactedArr, 550);
+
+    // 7) refrescar relaciones/habilidades si estaban activas
+    if (activeCategory) setTimeout(drawActiveRelationships, 600);
+    if (activeSkill)    setTimeout(() => highlightBySkill(activeSkill), 620);
+
+    await new Promise(r => setTimeout(r, 700));
+  }
+
+  // Ejecuta todos los movimientos definidos en movimientosDemo en secuencia
+  async function aplicarMovimientos() {
+    for (const mov of movimientosDemo) {
+      await moverOAAnimated(mov.oa, mov.destino);
+    }
+  }
+   /* === NUEVO: aplicar toda la secuencia === */
+async function aplicarSecuencia() {
+  // 1. primero intercambios
+  for (const par of intercambiosDemo) {
+    await swapOAsAnimated(par.a, par.b);
+  }
+
+  // 2. luego movimientos
+  for (const mov of movimientosDemo) {
+    await moverOAAnimated(mov.oa, mov.destino);
+  }
+}
+
+    // función toggleOAs original (no modificada en esencia)
+    function toggleOAs(id) {
+      const container = document.getElementById(id);
+      container.classList.toggle('show');
+      if (activeCategory) drawActiveRelationships();
+    }
+  </script>
+</body>
+</html>
